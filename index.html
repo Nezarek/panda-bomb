@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panda Workhouse Bomb</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Courier New', monospace; }
+    body {
+      margin: 0; height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: #0d0f12; color: #ff3b3b; overflow: hidden; transition: background 0.15s;
+    }
+    .casing {
+      background: #181c22; border: 3px solid #333a45; border-radius: 14px;
+      padding: 28px; width: 360px; text-align: center;
+      box-shadow: 0 0 30px rgba(255, 59, 59, 0.15); position: relative;
+    }
+    .tag { font-size: 12px; letter-spacing: 2px; color: #8b949e; margin-bottom: 10px; }
+    svg { width: 150px; height: 130px; margin: 4px auto; display: block; }
+    .spark { animation: flicker 0.25s infinite alternate; transform-origin: 112px 24px; }
+    @keyframes flicker {
+      from { transform: scale(0.7); fill: #ff6600; }
+      to { transform: scale(1.3); fill: #ffee00; }
+    }
+    .screen {
+      background: #050608; border: 2px solid #2b313a; border-radius: 8px;
+      padding: 14px; font-size: 46px; font-weight: bold; letter-spacing: 3px;
+      text-shadow: 0 0 12px rgba(255, 59, 59, 0.7); margin: 14px 0 18px;
+    }
+    button {
+      width: 100%; padding: 14px; font-size: 15px; font-weight: bold; border: none;
+      border-radius: 8px; cursor: pointer; text-transform: uppercase; letter-spacing: 1px;
+    }
+    #armBtn { background: #ff3b3b; color: #fff; }
+    #armBtn:hover { background: #e02e2e; }
+    #resetBtn { background: #2b313a; color: #c9d1d9; margin-top: 10px; display: none; }
+    .shake { animation: shake 0.4s infinite; }
+    @keyframes shake {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(-8px, 6px); }
+      50% { transform: translate(8px, -6px); }
+      75% { transform: translate(-6px, -4px); }
+      100% { transform: translate(6px, 4px); }
+    }
+    .boom-bg { background: #ff3b3b !important; }
+    .boom-bg .screen { font-size: 28px; color: #ffcc00; }
+  </style>
+</head>
+<body>
+  <div class="casing" id="box">
+    <div class="tag">SCHOOL NIGHT PROTOCOL</div>
+
+    <!-- Dibujo SVG de la bomba -->
+    <svg id="bombSvg" viewBox="0 0 150 130">
+      <circle cx="70" cy="78" r="42" fill="#1f242d" stroke="#3c4452" stroke-width="4" />
+      <path d="M 45 62 A 28 28 0 0 1 68 46" fill="none" stroke="#586375" stroke-width="4" stroke-linecap="round" />
+      <rect x="60" y="28" width="20" height="12" rx="2" fill="#3c4452" />
+      <path d="M 70 28 Q 85 12 112 24" fill="none" stroke="#c9d1d9" stroke-width="4" stroke-linecap="round" />
+      <circle id="spark" cx="112" cy="24" r="7" fill="#ffcc00" style="display:none;" />
+    </svg>
+
+    <div class="screen" id="display">60:00</div>
+    <button id="armBtn">Arm Bomb (1 Hour)</button>
+    <button id="resetBtn">Reset</button>
+  </div>
+
+  <script>
+    let totalSeconds = 3600;
+    let timer = null;
+    const display = document.getElementById('display');
+    const armBtn = document.getElementById('armBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const spark = document.getElementById('spark');
+    const bombSvg = document.getElementById('bombSvg');
+    const box = document.getElementById('box');
+
+    function beep(freq = 800, duration = 0.12) {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      osc.type = 'square';
+      osc.frequency.value = freq;
+      osc.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duration);
+    }
+
+    function updateDisplay() {
+      const mins = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+      const secs = String(totalSeconds % 60).padStart(2, '0');
+      display.textContent = `${mins}:${secs}`;
+    }
+
+    armBtn.addEventListener('click', () => {
+      if (timer) return;
+      beep(650, 0.15);
+      spark.style.display = 'block';
+      spark.classList.add('spark');
+      armBtn.textContent = 'ARMED — NO ESCAPE';
+      armBtn.style.background = '#6e1b1b';
+      resetBtn.style.display = 'block';
+
+      timer = setInterval(() => {
+        totalSeconds--;
+        updateDisplay();
+        if (totalSeconds <= 10 && totalSeconds > 0) beep(980, 0.1);
+        if (totalSeconds <= 0) {
+          clearInterval(timer);
+          detonate();
+        }
+      }, 1000);
+    });
+
+    function detonate() {
+      beep(280, 0.7);
+      document.body.classList.add('boom-bg');
+      box.classList.add('shake');
+      bombSvg.innerHTML = `
+        <circle cx="75" cy="65" r="55" fill="#ff7700" />
+        <circle cx="75" cy="65" r="38" fill="#ffdd00" />
+        <circle cx="75" cy="65" r="20" fill="#ffffff" />
+      `;
+      display.textContent = '💥 BOOM! GO TO SLEEP';
+      armBtn.style.display = 'none';
+      setTimeout(() => box.classList.remove('shake'), 1800);
+    }
+
+    resetBtn.addEventListener('click', () => {
+      location.reload();
+    });
+  </script>
+</body>
+</html>
